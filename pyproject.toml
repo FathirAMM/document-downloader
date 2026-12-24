@@ -1,10 +1,11 @@
 [project]
 name = "document-downloader"
 version = "0.1.0"
-description = "Add your description here"
+description = "Scrape publication pages, find their PDF links and download the PDFs"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "requests>=2.31",
     "selenium>=4.41.0",
     "webdriver-manager>=4.0.2",
 ]

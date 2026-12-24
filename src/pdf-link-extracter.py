@@ -6,6 +6,7 @@ from selenium.webdriver.support import expected_conditions as EC
 import time
 import random
 import json
+import os
 
 INPUT_FILE  = "ifad-links/ifad_publications.json"
 OUTPUT_FILE = "ifad-links/ifad_pdf_links.json"
@@ -86,10 +87,21 @@ def main():
 
     print(f"Loaded {len(publication_links)} publication links from '{INPUT_FILE}'\n")
 
+    # Resume: keep links found in an earlier run and only visit the rest.
+    # Set RETRY_MISSING=1 to try again the pages where no PDF was found.
     results: dict[str, str | None] = {}
+    if os.path.exists(OUTPUT_FILE):
+        with open(OUTPUT_FILE, "r", encoding="utf-8") as f:
+            text = f.read().strip()
+        results = json.loads(text) if text else {}
+    retry_missing = os.getenv("RETRY_MISSING") == "1"
+    todo = [u for u in publication_links
+            if u not in results or (retry_missing and not results[u])]
+    if len(todo) < len(publication_links):
+        print(f"Resuming: {len(publication_links) - len(todo)} already done, {len(todo)} to go\n")
 
-    for i, pub_url in enumerate(publication_links, start=1):
-        print(f"[{i}/{len(publication_links)}] {pub_url}")
+    for i, pub_url in enumerate(todo, start=1):
+        print(f"[{i}/{len(todo)}] {pub_url}")
         pdf_link = extract_pdf_link(pub_url)
 
         if pdf_link:
@@ -104,7 +116,7 @@ def main():
             json.dump(results, f, indent=4)
 
         # Random delay between requests
-        if i < len(publication_links):
+        if i < len(todo):
             delay = random.uniform(5, 10)
             print(f"    Waiting {delay:.1f}s...\n")
             time.sleep(delay)
